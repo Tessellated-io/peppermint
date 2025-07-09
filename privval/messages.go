@@ -17,6 +17,8 @@ func RegisterRemoteSignerMsg(cdc *amino.Codec) {
 	cdc.RegisterConcrete(&SignedVoteResponse{}, "tendermint/remotesigner/SignedVoteResponse", nil)
 	cdc.RegisterConcrete(&SignProposalRequest{}, "tendermint/remotesigner/SignProposalRequest", nil)
 	cdc.RegisterConcrete(&SignedProposalResponse{}, "tendermint/remotesigner/SignedProposalResponse", nil)
+	cdc.RegisterConcrete(&SignSideTxRequest{}, "tendermint/remotesigner/SignSideTxRequest", nil)
+	cdc.RegisterConcrete(&SignedSideTxResponse{}, "tendermint/remotesigner/SignedSideTxResponse", nil)
 
 	cdc.RegisterConcrete(&PingRequest{}, "tendermint/remotesigner/PingRequest", nil)
 	cdc.RegisterConcrete(&PingResponse{}, "tendermint/remotesigner/PingResponse", nil)
@@ -53,6 +55,17 @@ type SignProposalRequest struct {
 type SignedProposalResponse struct {
 	Proposal *types.Proposal
 	Error    *RemoteSignerError
+}
+
+// SignSideTxRequest is a request to sign a side tx
+type SignSideTxRequest struct {
+	SideTx *types.SideTxResultWithData
+}
+
+// SignedSideTxResponse is response containing a signed sidetx or an error
+type SignedSideTxResponse struct {
+	SideTx *types.SideTxResultWithData
+	Error  *RemoteSignerError
 }
 
 // PingRequest is a request to confirm that the connection is alive.

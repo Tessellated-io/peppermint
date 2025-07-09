@@ -1,6 +1,7 @@
 package privval
 
 import (
+	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -12,6 +13,14 @@ import (
 // SignerClient implements PrivValidator.
 // Handles remote validator connections that provide signing services
 type SignerClient struct {
+	// This version of tendermint doesn't return errors from `getPublicKey()`, but also doesn't check for nil
+	// values.
+	// We could fix this interface by returning an error, but that requires extensive codebase changes.
+	// Instead, we know that we get a pubkey at startup to check if we're a validator, so we can just cache this pubkey and
+	// reuse it over time.
+	cachedPublicKey crypto.PubKey
+	pubkeyLock      *sync.Mutex
+
 	endpoint *SignerListenerEndpoint
 }
 
@@ -26,7 +35,11 @@ func NewSignerClient(endpoint *SignerListenerEndpoint) (*SignerClient, error) {
 		}
 	}
 
-	return &SignerClient{endpoint: endpoint}, nil
+	return &SignerClient{
+		endpoint:        endpoint,
+		cachedPublicKey: nil,
+		pubkeyLock:      &sync.Mutex{},
+	}, nil
 }
 
 // Close closes the underlying connection
@@ -67,22 +80,36 @@ func (sc *SignerClient) Ping() error {
 
 // GetPubKey retrieves a public key from a remote signer
 func (sc *SignerClient) GetPubKey() crypto.PubKey {
+	sc.pubkeyLock.Lock()
+	defer sc.pubkeyLock.Unlock()
+
+	// Return a cached version if we have it.
+	// This avoids needless requests to a remote signer, and avoids the case where if a future pubkey
+	// request fails, a nil value is returned (which will eventually cause the consensus module to NPE or panic)
+	if sc.cachedPublicKey != nil {
+		return sc.cachedPublicKey
+	}
+
+	// Request a pubkey from remote
 	response, err := sc.endpoint.SendRequest(&PubKeyRequest{})
 	if err != nil {
-		sc.endpoint.Logger.Error("SignerClient::GetPubKey", "err", err)
 		return nil
 	}
 
 	pubKeyResp, ok := response.(*PubKeyResponse)
 	if !ok {
-		sc.endpoint.Logger.Error("SignerClient::GetPubKey", "err", "response != PubKeyResponse")
+		sc.endpoint.Logger.Error("unable to get public key from remote", "err", "bad resonse type")
 		return nil
 	}
 
 	if pubKeyResp.Error != nil {
-		sc.endpoint.Logger.Error("failed to get private validator's public key", "err", pubKeyResp.Error)
+		sc.endpoint.Logger.Error("failed to get public key from remote", "err", pubKeyResp.Error)
 		return nil
 	}
+	sc.endpoint.Logger.Error("got public key from remote", "address", pubKeyResp.PubKey.Address())
+
+	// Cache public key to avoid future fetches.
+	sc.cachedPublicKey = pubKeyResp.PubKey
 
 	return pubKeyResp.PubKey
 }
@@ -91,13 +118,11 @@ func (sc *SignerClient) GetPubKey() crypto.PubKey {
 func (sc *SignerClient) SignVote(chainID string, vote *types.Vote) error {
 	response, err := sc.endpoint.SendRequest(&SignVoteRequest{Vote: vote})
 	if err != nil {
-		sc.endpoint.Logger.Error("SignerClient::SignVote", "err", err)
 		return err
 	}
 
 	resp, ok := response.(*SignedVoteResponse)
 	if !ok {
-		sc.endpoint.Logger.Error("SignerClient::GetPubKey", "err", "response != SignedVoteResponse")
 		return ErrUnexpectedResponse
 	}
 
@@ -113,13 +138,11 @@ func (sc *SignerClient) SignVote(chainID string, vote *types.Vote) error {
 func (sc *SignerClient) SignProposal(chainID string, proposal *types.Proposal) error {
 	response, err := sc.endpoint.SendRequest(&SignProposalRequest{Proposal: proposal})
 	if err != nil {
-		sc.endpoint.Logger.Error("SignerClient::SignProposal", "err", err)
 		return err
 	}
 
 	resp, ok := response.(*SignedProposalResponse)
 	if !ok {
-		sc.endpoint.Logger.Error("SignerClient::SignProposal", "err", "response != SignedProposalResponse")
 		return ErrUnexpectedResponse
 	}
 	if resp.Error != nil {
@@ -132,5 +155,19 @@ func (sc *SignerClient) SignProposal(chainID string, proposal *types.Proposal) e
 
 // SignSideTxResult set sign bytes
 func (sc *SignerClient) SignSideTxResult(data *types.SideTxResultWithData) error {
+	response, err := sc.endpoint.SendRequest(&SignSideTxRequest{SideTx: data})
+	if err != nil {
+		return err
+	}
+
+	resp, ok := response.(*SignedSideTxResponse)
+	if !ok {
+		return ErrUnexpectedResponse
+	}
+	if resp.Error != nil {
+		return resp.Error
+	}
+	*data = *resp.SideTx
+
 	return nil
 }
