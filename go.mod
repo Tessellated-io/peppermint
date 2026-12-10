@@ -1,6 +1,6 @@
 module github.com/tendermint/tendermint
 
-go 1.21
+go 1.26.0
 
 require (
 	github.com/Workiva/go-datastructures v1.0.53
@@ -58,7 +58,7 @@ require (
 	github.com/stumble/gorocksdb v0.0.3 // indirect
 	github.com/subosito/gotenv v1.4.1 // indirect
 	github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7 // indirect
-	golang.org/x/sys v0.10.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.11.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20230711160842-782d3b101e98 // indirect
 	google.golang.org/protobuf v1.31.0 // indirect
