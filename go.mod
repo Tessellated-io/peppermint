@@ -12,7 +12,7 @@ require (
 	github.com/go-logfmt/logfmt v0.5.1
 	github.com/gogo/protobuf v1.3.2
 	github.com/golang/protobuf v1.5.3
-	github.com/gorilla/websocket v1.5.0
+	github.com/gorilla/websocket v1.5.3
 	github.com/libp2p/go-buffer-pool v0.1.0
 	github.com/magiconair/properties v1.8.6
 	github.com/pkg/errors v0.9.1
