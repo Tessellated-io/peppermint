@@ -1,6 +1,6 @@
 module github.com/tendermint/tendermint
 
-go 1.21
+go 1.26.0
 
 require (
 	github.com/Workiva/go-datastructures v1.0.53
@@ -25,8 +25,9 @@ require (
 	github.com/stretchr/testify v1.8.3
 	github.com/tendermint/go-amino v0.16.0
 	github.com/tendermint/tm-db v0.6.7
-	golang.org/x/crypto v0.11.0
-	golang.org/x/net v0.12.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/crypto/openpgp v0.1.0-deprecated
+	golang.org/x/net v0.63.0
 	google.golang.org/grpc v1.58.2
 )
 
@@ -58,8 +59,8 @@ require (
 	github.com/stumble/gorocksdb v0.0.3 // indirect
 	github.com/subosito/gotenv v1.4.1 // indirect
 	github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7 // indirect
-	golang.org/x/sys v0.10.0 // indirect
-	golang.org/x/text v0.11.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20230711160842-782d3b101e98 // indirect
 	google.golang.org/protobuf v1.31.0 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
